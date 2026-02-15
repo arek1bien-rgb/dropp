@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catching Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: Arial, sans-serif;
+            overflow: hidden;
+        }
+        #game {
+            position: relative;
+            width: 100%;
+            height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        #score {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: white;
+            font-size: 24px;
+            z-index: 10;
+        }
+        #catcher {
+            position: absolute;
+            bottom: 20px;
+            width: 80px;
+            height: 60px;
+            background-color: #ff6b6b;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+            cursor: grab;
+            user-select: none;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+        }
+        .item {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        .good {
+            background-color: #51cf66;
+        }
+        .bad {
+            background-color: #ff922b;
+        }
+        #gameOver {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.9);
+            color: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            z-index: 100;
+            display: none;
+        }
+        #gameOver h1 {
+            font-size: 48px;
+            margin-bottom: 20px;
+        }
+        #gameOver p {
+            font-size: 24px;
+        }
+    </style>
+</head>
+<body>
+    <div id="game">
+        <div id="score">Score: 0</div>
+        <div id="catcher">🧤</div>
+        <div id="gameOver">
+            <h1>Game Over!</h1>
+            <p id="finalScore">Final Score: 0</p>
+            <p style="margin-top: 20px; font-size: 16px;">Refresh page to play again</p>
+        </div>
+    </div>
+
+    <script>
+        const gameArea = document.getElementById('game');
+        const catcher = document.getElementById('catcher');
+        const scoreDisplay = document.getElementById('score');
+        const gameOverScreen = document.getElementById('gameOver');
+        const finalScoreDisplay = document.getElementById('finalScore');
+        
+        let score = 0;
+        let gameRunning = true;
+        let catcherX = window.innerWidth / 2 - 40;
+
+        // Mouse/touch movement
+        document.addEventListener('mousemove', (e) => {
+            if (gameRunning) {
+                catcherX = e.clientX - 40;
+                if (catcherX < 0) catcherX = 0;
+                if (catcherX > window.innerWidth - 80) catcherX = window.innerWidth - 80;
+                catcher.style.left = catcherX + 'px';
+            }
+        });
+
+        // Touch support
+        document.addEventListener('touchmove', (e) => {
+            if (gameRunning) {
+                catcherX = e.touches[0].clientX - 40;
+                if (catcherX < 0) catcherX = 0;
+                if (catcherX > window.innerWidth - 80) catcherX = window.innerWidth - 80;
+                catcher.style.left = catcherX + 'px';
+            }
+        });
+
+        function createItem() {
+            if (!gameRunning) return;
+
+            const item = document.createElement('div');
+            const isGood = Math.random() < 0.7; // 70% good, 30% bad
+            item.classList.add('item', isGood ? 'good' : 'bad');
+            item.textContent = isGood ? '✓' : '✗';
+            item.style.left = Math.random() * (gameArea.clientWidth - 40) + 'px';
+            item.style.top = '-50px';
+            gameArea.appendChild(item);
+
+            let fallSpeed = 2 + Math.random() * 3; // Random speed
+            let fallInterval = setInterval(() => {
+                if (!gameRunning) {
+                    clearInterval(fallInterval);
+                    return;
+                }
+
+                item.style.top = (item.offsetTop + fallSpeed) + 'px';
+                
+                if (item.offsetTop > gameArea.clientHeight) {
+                    clearInterval(fallInterval);
+                    if (gameArea.contains(item)) {
+                        gameArea.removeChild(item);
+                    }
+                } else if (isCollision(item, catcher)) {
+                    if (isGood) {
+                        score += 10;
+                    } else {
+                        score -= 5;
+                    }
+                    scoreDisplay.textContent = 'Score: ' + score;
+                    clearInterval(fallInterval);
+                    if (gameArea.contains(item)) {
+                        gameArea.removeChild(item);
+                    }
+                    
+                    // End game if score is too low
+                    if (score < -10) {
+                        endGame();
+                    }
+                }
+            }, 20);
+        }
+
+        function isCollision(item, catcher) {
+            const itemRect = item.getBoundingClientRect();
+            const catcherRect = catcher.getBoundingClientRect();
+            return !(
+                itemRect.bottom < catcherRect.top ||
+                itemRect.top > catcherRect.bottom ||
+                itemRect.right < catcherRect.left ||
+                itemRect.left > catcherRect.right
+            );
+        }
+
+        function endGame() {
+            gameRunning = false;
+            gameOverScreen.style.display = 'block';
+            finalScoreDisplay.textContent = 'Final Score: ' + score;
+        }
+
+        // Initial position
+        catcher.style.left = catcherX + 'px';
+
+        // Create items periodically
+        setInterval(createItem, 800);
+    </script>
+</body>
+</html>
